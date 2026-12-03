@@ -242,11 +242,11 @@ theorem aks_all_16_sectors_q3_free :
   decide
 
 def aksQ3Mask (p0 p1 p2 p3 : Bool) : ℕ :=
-  (List.range 12).foldl (fun acc idx =>
-    let dir : Fin 3 := ⟨idx / 4, by omega⟩
-    let a : Bool := ((idx % 4) / 2) == 1
-    let b : Bool := (idx % 2) == 1
-    if aksEdgeKept p0 p1 p2 p3 dir a b then acc ||| (1 <<< idx) else acc) 0
+  (List.finRange 12).foldl (fun acc idx =>
+    let dir : Fin 3 := ⟨idx.val / 4, by have := idx.isLt; omega⟩
+    let a : Bool := ((idx.val % 4) / 2) == 1
+    let b : Bool := (idx.val % 2) == 1
+    if aksEdgeKept p0 p1 p2 p3 dir a b then acc ||| (1 <<< idx.val) else acc) 0
 
 /-- Exact list of all 16 12-bit edge masks of 6-cycles in `Q_3` (under `idx = dir*4 + a*2 + b`). -/
 def q3C6Masks : List ℕ :=

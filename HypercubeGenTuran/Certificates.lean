@@ -1,3 +1,4 @@
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Rat.Lemmas
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
