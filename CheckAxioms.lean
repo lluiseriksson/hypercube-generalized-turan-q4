@@ -1,0 +1,25 @@
+import HypercubeGenTuran
+
+#print axioms HypercubeGenTuran.gram_psd
+#print axioms HypercubeGenTuran.gram_entry_le_diag_max
+#print axioms HypercubeGenTuran.avg_le_of_pointwise
+#print axioms HypercubeGenTuran.offdiag_one_step_lower
+#print axioms HypercubeGenTuran.pigeonhole_q4_opposite_facets
+#print axioms HypercubeGenTuran.pairwise_envelope_reduction_q4
+#print axioms HypercubeGenTuran.aks_all_16_sectors_q3_free
+#print axioms HypercubeGenTuran.q3C6Masks_all_valid_and_distinct
+#print axioms HypercubeGenTuran.aks_preserves_50_of_256_c6s
+#print axioms HypercubeGenTuran.aks_c6_lower_bound_beats_abot_one_24
+#print axioms HypercubeGenTuran.c6c4_all_15_tails_le
+#print axioms HypercubeGenTuran.c6c4_headline_bounds
+#print axioms HypercubeGenTuran.c6c4_beats_abot_from_8
+#print axioms HypercubeGenTuran.c6c4_beats_balogh_lidicky_from_74
+#print axioms HypercubeGenTuran.c6c4_beats_one_16_from_319
+#print axioms HypercubeGenTuran.c4q3_all_15_tails_le
+#print axioms HypercubeGenTuran.c4q3_headline_bounds
+#print axioms HypercubeGenTuran.c4q3_beats_abot_two_thirds_from_14
+#print axioms HypercubeGenTuran.c4q3_beats_one_half_from_63
+#print axioms HypercubeGenTuran.c6q3_all_15_tails_le
+#print axioms HypercubeGenTuran.c6q3_headline_bounds
+#print axioms HypercubeGenTuran.c6q3_beats_one_half_from_17
+#print axioms HypercubeGenTuran.c6q3_beats_seven_20_from_251

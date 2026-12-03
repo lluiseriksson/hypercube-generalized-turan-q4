@@ -1,0 +1,364 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{seqsplit}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=green!45!black,urlcolor=blue!65!black]{hyperref}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Stab}{\operatorname{Stab}}
+\newcommand{\ex}{\operatorname{ex}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+
+\title{\textbf{Certified Full-$Q_4$ Flag-Algebra Bounds and Parity Constructions for Generalized Tur\'an Densities in the Hypercube: $\delta(Q_n, C_6, C_4)$, $\delta(Q_n, C_4, Q_3)$, and $\delta(Q_n, C_6, Q_3)$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For fixed graphs $T$ and $H$, the generalized hypercube Tur\'an density $\delta(Q_n, T, H) := \ex(Q_n, T, H) / N(Q_n, T)$ measures the maximum fraction of copies of $T$ contained in an $H$-free subgraph of the $n$-dimensional hypercube $Q_n$. Axenovich, Benz, Offner, and Tompkins (\emph{Discrete Math.}, 2023) initiated the systematic study of $\delta(Q_n, T, H)$ for cycles and subcubes, establishing $1/32 \le \delta(Q_n, C_6, C_4) \le 0.1625$ (later improved to $0.06875$ by Balogh and Lidick\'y via $Q_3$-level flag algebras), $1/3 \le \delta(Q_n, C_4, Q_3) \le 2/3$, and $1/24 \le \delta(Q_n, C_6, Q_3) \le 1 - \alpha \log(3)/24$ (with elementary single-edge deletion in $Q_3$ yielding $\le 1/2$ and mod-$3$ edge-layer deletion yielding $\ge 1/6$).
+
+We establish two complementary advances. First, we prove that the Alon--Krech--Szab\'o prefix-suffix parity coloring of $Q_n$ is $Q_3$-free and preserves asymptotically $\frac{50}{256} = \frac{25}{128} = 0.1953125$ of all copies of $C_6$, raising the lower bound on $\delta(Q_n, C_6, Q_3)$ by a factor of $4.6875$ over $1/24$ and strictly surpassing the $1/6$ mod-$3$ layer baseline (formally verified in Lean~4.31.0). Second, by lifting hypercube edge flag algebras to completely colored $32$-edge $Q_4$-subcubes via a \emph{Two-Tier Opposite-Face Pigeonhole and $(0,2)$-Envelope Reduction}, we construct three compact exact integer Gram certificates ($113.0$\,KB combined, $D = 10^8$, $L_3 = 96$, $L_4 = 768$) certifying the rational upper bounds
+\begin{align*}
+\limsup_{n\to\infty}\delta(Q_n, C_6, C_4) &\;\le\; \frac{97{,}111{,}099}{1{,}600{,}000{,}000} \;=\; 0.060694436875 \;<\; \frac{607}{10000} \;<\; \frac{1}{16}, \\
+\limsup_{n\to\infty}\delta(Q_n, C_4, Q_3) &\;\le\; \frac{737{,}762{,}249}{1{,}600{,}000{,}000} \;=\; 0.461101405625 \;<\; \frac{4612}{10000} \;<\; \frac{1}{2}, \\
+\limsup_{n\to\infty}\delta(Q_n, C_6, Q_3) &\;\le\; \frac{8{,}530{,}839}{25{,}000{,}000} \;=\; 0.34123356 \;<\; \frac{3413}{10000} \;<\; \frac{7}{20},
+\end{align*}
+together with explicit finite-$n$ inequalities valid for every $n \ge 4$ (beating Balogh--Lidick\'y for all $n \ge 74$, breaking $1/2$ for $\delta(Q_n, C_4, Q_3)$ for all $n \ge 63$, and breaking $1/2$ and $7/20$ for $\delta(Q_n, C_6, Q_3)$ for all $n \ge 17$ and $n \ge 251$, respectively). Verification is transparently partitioned: all exhaustive integer checks across the $1.58\text{--}1.79 \times 10^6$ Case-1 $Q_4$ orbit representatives and $5{,}791\text{--}7{,}376$ pairwise envelopes per certificate are executed by two AST-audited, zero-float pure-stdlib Python scripts, while $23$ abstract algebraic, pigeonhole, parity-construction, tail, and finite-$n$ threshold theorems are formally proved in Lean~4.31.0 (zero \texttt{sorry}, standard axioms only).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Following Alon and Shikhelman~\cite{AlonShikhelman2016}, for graphs $G, T, H$ let $N(G, T)$ denote the number of subgraphs of $G$ isomorphic to $T$, let $\ex(G, T, H)$ denote the maximum of $N(G', T)$ over all $H$-free subgraphs $G' \subseteq G$, and let
+\[
+\delta(G, T, H) \;:=\; \frac{\ex(G, T, H)}{N(G, T)}
+\]
+denote the \emph{generalized Tur\'an density} of $H$ in $G$ with respect to $T$. When $G = Q_n$ is the $n$-dimensional hypercube (vertex set $\{0,1\}^n$, edges between Hamming-distance-$1$ pairs), Axenovich, Benz, Offner, and Tompkins~\cite{ABOT2023} initiated the systematic investigation of $\delta(Q_n, T, H)$ for cycles and smaller hypercubes.
+
+Three central open pairs from~\cite{ABOT2023} lie at the intersection of classical hypercube Tur\'an problems (Chung~\cite{Chung1992}, Alon--Krech--Szab\'o~\cite{AlonKrechSzabo2007}, Offner~\cite{Offner2009}, Conlon~\cite{Conlon2010}) and hypercube flag algebras (Razborov~\cite{Razborov2007}, Baber~\cite{Baber2012}, Balogh--Hu--Lidick\'y--Liu~\cite{BaloghHuLidickyLiu2014}):
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \textbf{Copies of $C_6$ in $C_4$-free subgraphs ($\delta(Q_n, C_6, C_4)$):} Theorem~6 of~\cite{ABOT2023} proves $1/32 = 0.03125 \le \delta(Q_n, C_6, C_4) \le 0.1625$, and notes that Balogh and Lidick\'y improved the upper bound to $0.06875 = 11/160$ via $Q_3$-level flag algebras.
+\item \textbf{Copies of $C_4$ in $Q_3$-free subgraphs ($\delta(Q_n, C_4, Q_3)$):} Theorem~1 of~\cite{ABOT2023} (for $\ell = 2, k = 3$) proves $1/3 \le \delta(Q_n, C_4, Q_3) \le 2/3$.
+\item \textbf{Copies of $C_6$ in $Q_3$-free subgraphs ($\delta(Q_n, C_6, Q_3)$):} Theorem~5 of~\cite{ABOT2023} (specialized to $\ell = k = 3$ with $z_{3,3} = N(Q_3, C_6) = 16$) yields the general lower bound $\max\{(1 - 1/3)\frac{2!}{2 \cdot 16}, 1 - 3/3\} = \frac{1}{24} = 0.0416\overline{6}$ and the general upper bound $1 - \alpha \frac{\log 3}{24}$ (arising from $1 - c(Q_3)$, which gives $\le 0.883525$ via Offner~\cite{Offner2009} or $\le 0.830073$ via~\cite{Eriksson2026Q3Edge}). We also note two sharper elementary baselines for the diagonal case $\ell = k = 3$: deleting every third edge layer ($\bmod\,3$) is $Q_3$-free and preserves $4$ of the $16$ copies of $C_6$ in two of every three weight classes (giving $\delta(Q_n, C_6, Q_3) \ge \frac{8}{48} = \frac{1}{6} = 0.1666\overline{6}$), while every edge of $Q_3$ lies in $8$ of its $16$ copies of $C_6$, so any $Q_3$-free subgraph misses at least one edge per $Q_3$-subcube and hence satisfies $\delta(Q_n, C_6, Q_3) \le \frac{8}{16} = \frac{1}{2}$.
+\end{enumerate}
+
+\subsection{Main Results}
+
+We sharpen all three problems, improving $\delta(Q_n, C_6, Q_3)$ on both sides and lifting the upper bounds on all three densities to the full $Q_4$ level.
+
+\begin{proposition}[Improved Lower Bound on $\delta(Q_n, C_6, Q_3)$]\label{prop:aks-lb}
+For every $n \ge 5$, the $Q_3$-free Alon--Krech--Szab\'o prefix-suffix parity subgraph $G_{\mathrm{AKS}}(n) \subseteq Q_n$ satisfies
+\[
+\delta(Q_n, C_6, Q_3) \;\ge\; \frac{N(G_{\mathrm{AKS}}(n), C_6)}{N(Q_n, C_6)} \;\ge\; \frac{25}{128} \cdot \frac{\binom{n-4}{3}}{\binom{n}{3}} \;=\; \frac{25}{128} - O\!\left(\frac{1}{n}\right).
+\]
+In particular, $\liminf_{n\to\infty} \delta(Q_n, C_6, Q_3) \ge \frac{25}{128} = 0.1953125$, improving the $1/24$ lower bound of~\cite[Theorem~5]{ABOT2023} by a factor of $75/16 = 4.6875$ and exceeding the mod-$3$ edge-layer baseline $1/6$ by $11/384$ ($+17.19\%$).
+\end{proposition}
+
+\begin{theorem}[Certified Full-$Q_4$ Upper Bounds]\label{thm:main}
+Subject to the three finite exact integer Gram certificates in \texttt{certs/} (Section~\ref{sec:spec} and Section~\ref{sec:verify}), for every integer $n \ge 4$,
+\begin{equation}\label{eq:general-finite}
+\delta(Q_n, T, H) \;\le\; \lambda_0 + \frac{K_{12}}{n - 2} + \frac{4n - 6}{(n-2)(n-3)}\, K_{02} + \frac{K_{23}}{n - 3},
+\end{equation}
+with exact rational constants (and $K_{01} = 0$ in all three certificates):
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+\item For $(T, H) = (C_6, C_4)$:
+\[
+\lambda_0 = \frac{97{,}111{,}099}{1{,}600{,}000{,}000} = 0.060694436875 < \frac{607}{10000} < \frac{1}{16},
+\]
+with $K_{12} = 41{,}634{,}725/10^8$, $K_{02} = 8{,}194/10^8$, $K_{23} = 15{,}444{,}655/10^8$.
+\item For $(T, H) = (C_4, Q_3)$:
+\[
+\lambda_0 = \frac{737{,}762{,}249}{1{,}600{,}000{,}000} = 0.461101405625 < \frac{4612}{10000} < \frac{1}{2},
+\]
+with $K_{12} = 142{,}198{,}245/10^8$, $K_{02} = 3{,}485{,}705/10^8$, $K_{23} = 76{,}183{,}094/10^8$.
+\item For $(T, H) = (C_6, Q_3)$:
+\[
+\lambda_0 = \frac{8{,}530{,}839}{25{,}000{,}000} = 0.34123356 < \frac{3413}{10000} < \frac{7}{20},
+\]
+with $K_{12} = 150{,}027{,}730/10^8$, $K_{02} = 354{,}557/10^8$, $K_{23} = 65{,}716{,}674/10^8$.
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}[Explicit Finite-$n$ Thresholds (Lean~4 Verified)]\label{cor:finite-n}
+The explicit bound~\eqref{eq:general-finite} yields:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+\item $\delta(Q_n, C_6, C_4) < 0.1625$ for all $n \ge 8$, $< 0.06875$ (Balogh--Lidick\'y) for all $n \ge 74$, and $< 1/16 = 0.0625$ for all $n \ge 319$;
+\item $\delta(Q_n, C_4, Q_3) < 2/3$ (ABOT Theorem~1) for all $n \ge 14$ and $< 1/2$ for all $n \ge 63$;
+\item $\delta(Q_n, C_6, Q_3) < 1/2$ for all $n \ge 17$ and $< 7/20 = 0.35$ for all $n \ge 251$.
+\end{enumerate}
+\end{corollary}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Summary of generalized hypercube Tur\'an bounds (asymptotic as $n \to \infty$).}
+\label{tab:summary}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Density & Prior Bounds & New Certified Bounds & Gain / Improvement \\
+\midrule
+$\delta(Q_n, C_6, C_4)$ & $[1/32,\; 0.06875]$~\cite{ABOT2023} & $[1/32,\; 0.060694436875]$ & $-0.008056$ ($-11.72\%$ vs.\ BL) \\
+$\delta(Q_n, C_4, Q_3)$ & $[1/3,\; 2/3]$~\cite{ABOT2023} & $[1/3,\; 0.461101405625]$ & $-0.205565$ ($-30.83\%$, breaks $1/2$) \\
+$\delta(Q_n, C_6, Q_3)$ & $[1/24,\; 1/2]^\dagger$~\cite{ABOT2023} & $[25/128,\; 0.34123356]$ & LB $4.69\times$ ($> 1/6$); UB $-31.75\%$ vs.\ $1/2$ \\
+\bottomrule
+\end{tabular}\\[3pt]
+{\scriptsize $^\dagger$Theorem~5 of~\cite{ABOT2023} gives $[1/24, 1 - \alpha\log(3)/24]$; elementary baselines for $\ell=k=3$ are $1/6$ (mod-$3$ layers) and $1/2$ (single-edge deletion).}
+\end{table}
+
+\section{Lower-Bound Construction and Full-\texorpdfstring{$Q_4$}{Q4} Flag-Algebra Architecture}
+
+\subsection{Proof of Proposition~\ref{prop:aks-lb}: Exact \texorpdfstring{$25/128$}{25/128} Lower Bound for \texorpdfstring{$\delta(Q_n, C_6, Q_3)$}{delta(Qn, C6, Q3)}}
+
+Recall the Alon--Krech--Szab\'o~\cite{AlonKrechSzabo2007} prefix-suffix edge-deletion rule on $Q_n$: orient each edge along coordinate $b \in \{0,\dots,n-1\}$ by its lower endpoint $u \in \{0,1\}^n$ (with $u_b = 0$), and delete edge $(u, u \oplus e_b)$ if and only if both its prefix Hamming weight $\sum_{r < b} u_r$ and its suffix Hamming weight $\sum_{r > b} u_r$ are even. Let $G_{\mathrm{AKS}}(n) \subseteq Q_n$ be the remaining subgraph.
+
+\begin{proof}[Proof of Proposition~\ref{prop:aks-lb}]
+Every copy of $C_6$ in $Q_n$ flips at least $3$ distinct coordinates (a $Q_2$ has only $4$ vertices) and flips each used coordinate an even number of times ($\ge 2$), so every $C_6$ spans a unique $Q_3$-subcube, and every $Q_3$ contains exactly $z_{3,3} = 16$ copies of $C_6$. Fix a $Q_3$-subcube $C \subseteq Q_n$ on coordinates $0 \le i < j < k \le n-1$ and external bit vector $z \in \{0,1\}^{n-3}$. The induced subgraph $G_{\mathrm{AKS}}(n)[C]$ depends solely on the four external segment parities
+\[
+p_0 = \sum_{r < i} z_r \bmod 2,\quad
+p_1 = \sum_{i < r < j} z_r \bmod 2,\quad
+p_2 = \sum_{j < r < k} z_r \bmod 2,\quad
+p_3 = \sum_{r > k} z_r \bmod 2.
+\]
+Specifically, for an edge of $C$ along local direction $d \in \{0,1,2\}$ with local fixed bits $(a,b) \in \{0,1\}^2$, the edge is kept iff:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item $d = 0$: $\neg(p_0 = 0 \wedge p_1 \oplus a \oplus p_2 \oplus b \oplus p_3 = 0)$;
+\item $d = 1$: $\neg(p_0 \oplus a \oplus p_1 = 0 \wedge p_2 \oplus b \oplus p_3 = 0)$;
+\item $d = 2$: $\neg(p_0 \oplus a \oplus p_1 \oplus b \oplus p_2 = 0 \wedge p_3 = 0)$.
+\end{itemize}
+Exhaustive checking over all $16$ parity vectors $(p_0, p_1, p_2, p_3) \in \{0,1\}^4$ (formally verified in Lean~4 by \texttt{\seqsplit{aks\_all\_16\_sectors\_q3\_free}}) confirms that every sector deletes at least one edge of $C$, so $G_{\mathrm{AKS}}(n)$ is $Q_3$-free. Moreover, counting how many of the $16$ copies of $C_6$ in $C$ have all $6$ edges kept across the $16$ sectors yields an exact total of $50$ surviving copies out of $16 \times 16 = 256$ (formally verified in Lean~4 by \texttt{\seqsplit{q3C6Masks\_all\_valid\_and\_distinct}} and \texttt{\seqsplit{aks\_preserves\_50\_of\_256\_c6s}}).
+
+Now observe that whenever the coordinate triple $(i, j, k)$ is \emph{interior}—meaning $i \ge 1$, $j - i \ge 2$, $k - j \ge 2$, and $k \le n - 2$—all four external index intervals $\{r < i\}$, $\{i < r < j\}$, $\{j < r < k\}$, $\{r > k\}$ are non-empty. Consequently, as $z$ ranges uniformly over $\{0,1\}^{n-3}$, the parity quadruple $(p_0, p_1, p_2, p_3)$ is \emph{exactly uniform} on $\{0,1\}^4$, so the $2^{n-3}$ copies of $Q_3$ on $(i, j, k)$ preserve exactly $\frac{50}{256} = \frac{25}{128}$ of their $C_6$'s. Mapping $(i, j, k) \mapsto (i-1, j-2, k-3)$ bijects interior triples onto $\binom{\{0,\dots,n-5\}}{3}$, giving exactly $\binom{n-4}{3}$ interior triples out of $\binom{n}{3}$ total triples. Since non-interior triples contribute $\ge 0$ copies of $C_6$, we obtain $N(G_{\mathrm{AKS}}(n), C_6) / N(Q_n, C_6) \ge \frac{25}{128} \binom{n-4}{3} / \binom{n}{3}$.
+\end{proof}
+
+\subsection{Bit-Level Specification, Invariance, and Exact Arithmetic}\label{sec:spec}
+
+We encode an edge subgraph of $Q_d$ ($d \in \{2, 3, 4\}$) by indexing edges $e = (v, v \oplus 2^b)$ ($0 \le v < 2^d$, $0 \le b < d$, $(v \gg b) \mathbin{\&} 1 = 0$) in lexicographical order of $(v, b)$ ($4, 12, 32$ edges for $d = 2, 3, 4$). A subgraph $H \subseteq Q_d$ is stored as the $|E(Q_d)|$-bit integer mask $c = \sum_{e \in E(H)} 2^{\mathrm{idx}(e)}$. An automorphism $\sigma = (\mathrm{mask}, \pi) \in \Aut(Q_d)$ acts on vertices by $\sigma(v) = \mathrm{mask} \oplus \sum_{i=0}^{d-1} ((v \gg \pi(i)) \mathbin{\&} 1)\, 2^i$, inducing a permutation of edge indices.
+
+For $d = 3$, the $Q_3$-free masks ($4{,}095$ masks, excluding $4{,}095$) partition into $143$ orbits under $\Aut(Q_3)$ (order $48$, verified by Burnside: $6{,}864/48 = 143$), while the $C_4$-free masks ($2{,}902$ masks avoiding all $6$ $C_4$-masks) partition into $99$ orbits (Burnside: $4{,}752/48 = 99$). Each orbit is canonically represented by its minimum integer mask $c_{\mathrm{rep}}$, indexed $0, \dots, N_{\mathcal{C}} - 1$ in increasing order, defining $\mathrm{cid}$ on valid $Q_3$-masks. For $d = 2$, the $16$ edge masks form $6$ $\Aut(Q_2)$-orbits with representatives $\tau_0, \dots, \tau_5 = 0, 1, 3, 6, 7, 15$ and stabilizers $\Stab(\tau_t)$ of orders $8, 2, 2, 4, 2, 8$ ($\tau_5 = 15$ is forbidden for $C_4$-free).
+
+Every copy of $C_4$ in $Q_n$ lies in $n - 2$ copies of $Q_3$ (uniformly), and every copy of $C_6$ in $Q_n$ lies in a unique copy of $Q_3$. Hence for any subgraph $G \subseteq Q_n$, letting $F$ be a uniformly random $Q_3$-subcube of $Q_n$,
+\[
+\frac{N(G, C_4)}{N(Q_n, C_4)} \;=\; \EE_F\!\left[\frac{N(F, C_4)}{6}\right],
+\qquad
+\frac{N(G, C_6)}{N(Q_n, C_6)} \;=\; \EE_F\!\left[\frac{N(F, C_6)}{16}\right].
+\]
+
+\paragraph{Strictly $\Aut(Q_3)$-Invariant $Q_3$-Level Blocks.}
+On a valid $Q_3$-coloring $H$, we use the $(0, 1)$ edge-pair block (dimension $2$) and the two $(1, 2)$ edge-rooted $Q_2$-pair blocks for $t \in \{0, 1\}$ (dimension $8$). For $(0, 1)$, we sum over all $8 \cdot 3 \cdot 2 = 48$ triples $(v_0, c_A, c_B)$ with $c_A \neq c_B$; for $(1, 2, t)$, we sum over all $8 \cdot 3 \cdot 2 = 48$ quadruples $(v_0, c_S, c_A, c_B)$ with $c_S, c_A, c_B$ distinct and edge $(v_0, v_0 \oplus e_{c_S})$ having color $t$, reading the $3$ extra edges of the $Q_2$ along $c_A$ (resp.\ $c_B$) in fixed bit order $(v_0, v_0 \oplus e_{c_A})$, $(v_0 \oplus e_{c_S}, v_0 \oplus e_{c_S} \oplus e_{c_A})$, $(v_0 \oplus e_{c_A}, v_0 \oplus e_{c_S} \oplus e_{c_A})$. Every PSD matrix is stored as an exact integer Gram factor $R_b \in \ZZ^{r_b \times n_f}$ at scale $S = 10^4$ ($D = S^2 = 10^8$, $Q_b = D^{-1} R_b^\top R_b \succeq 0$). Symmetrizing $\frac{1}{2}(Q[a,b] + Q[b,a])$ gives common denominator $L_3 = 2 \cdot 48 = 96$ (divisible by both $6$ and $16$). Because $\Aut(Q_3)$ acts bijectively on the $48$-element summation sets, the resulting $Q_3$-level potential
+\[
+B_3(H) \;:=\; \frac{N(H, T)}{N(Q_3, T)} + \frac{1}{96\, D} \sum_{b \in \{(0,1),(1,2,0),(1,2,1)\}} \sum_{\omega} \bigl(Q_b^{\mathrm{int}}[f_A, f_B] + Q_b^{\mathrm{int}}[f_B, f_A]\bigr)
+\]
+is strictly $\Aut(Q_3)$-invariant with exact numerator $B_3^{\mathrm{num}}(\mathrm{cid}(H)) \in \ZZ$ over $L_3 D = 9.6 \times 10^9$.
+
+\paragraph{Strictly $\Aut(Q_4)$-Invariant $(0, 2)$ Vertex-Rooted $Q_2$-Pair Block and Per-Facet Envelope.}
+On a $Q_4$-coloring $H$, let $\Omega_{0,2}$ be the set of all $16 \cdot 12 \cdot 2 = 384$ triples $(v_0, \mathbf{c}_A, \mathbf{c}_B)$ where $v_0 \in \{0,\dots,15\}$, $\mathbf{c}_A = (a_0, a_1)$ is an ordered pair of distinct coordinates in $\{0,1,2,3\}$, and $\mathbf{c}_B = (b_0, b_1)$ is an ordered pair of the remaining two coordinates. Each oriented pair $(v_0, c_0, c_1)$ reads the $4$-bit square index $f \in \{0,\dots,n_{02}-1\}$ ($n_{02} = 15$ for $C_4$-free; $16$ for $Q_3$-free) on edges $(v_0, v_1)$, $(v_0, v_2)$, $(v_1, v_3)$, $(v_2, v_3)$ where $v_1 = v_0 \oplus e_{c_0}$, $v_2 = v_0 \oplus e_{c_1}$, $v_3 = v_1 \oplus e_{c_1}$. With Gram matrix $Q_{02} = D^{-1} R_{02}^\top R_{02} \succeq 0$, the $(0,2)$ contribution $\frac{1}{768\, D}\sum_{\Omega_{0,2}} (Q_{02}^{\mathrm{int}}[f_A, f_B] + Q_{02}^{\mathrm{int}}[f_B, f_A])$ is strictly $\Aut(Q_4)$-invariant with denominator $L_4 D = 768 D = 7.68 \times 10^{10}$.
+
+For Case-2 colorings, the certificate supplies an unrestricted integer vector $w_{02}^{\mathrm{int}} \in \ZZ^{n_{02}}$ satisfying $2 Q_{02}^{\mathrm{int}}[a, b] \le w_{02}^{\mathrm{int}}[a] + w_{02}^{\mathrm{int}}[b]$ for all $a \le b$. Because each of the $192$ oriented squares $(v_0, \mathbf{c}_A)$ in $Q_4$ lies in exactly $2$ of the $8$ $Q_3$-facets (and each $Q_3$-facet contains $48$ oriented squares), we obtain the exact per-facet bound
+\begin{equation}\label{eq:w02-env}
+\frac{1}{384}\sum_{(v_0,\mathbf{c}_A,\mathbf{c}_B)} Q_{02}[f_A, f_B] \;\le\; \frac{1}{192}\sum_{(v_0,\mathbf{c}_A)} w_{02}[f_A] \;=\; \frac{1}{8}\sum_{F \text{ facet of } H} W_{02}(F),
+\end{equation}
+where $W_{02}(F) := \frac{1}{48}\sum_{(v_0,\mathbf{c}_A) \subset F} w_{02}[f_A]$ has numerator $W_{02}^{\mathrm{num}}(\mathrm{cid}(F)) \in \ZZ$ over $L_3 D = 96 D$. Setting $B_3^{\mathrm{env}}(F) := B_3(F) + W_{02}(F)$ absorbs the entire $(0,2)$ block into the facet potentials on Case-2 colorings.
+
+\paragraph{Strictly $\Aut(Q_4)$-Invariant $Q_2 \to Q_3$ Blocks on $Q_4$.}
+Partition the $N_{\mathcal{C}}$ $Q_3$-classes into three tiers $S_{\mathrm{flag}} \sqcup S_{\mathrm{mid}} \sqcup \mathrm{Out}$ ($|S_{\mathrm{flag}}| = 30$, $|S_{\mathrm{enum}}| = 40$ for $(C_6, C_4)$; $|S_{\mathrm{flag}}| = 34$, $|S_{\mathrm{enum}}| = 40$ for $(C_4, Q_3)$ and $(C_6, Q_3)$). For each $Q_2$-type $\tau_t$, let $W_t$ be the set of $8$-bit wing masks ($4$ parallel edges + $4$ rung edges) whose assembled $Q_3$-mask is valid and lies in $S_{\mathrm{flag}}$; we set $Q_t^{(2)} := 0$ whenever $|W_t| \le 1$. In $Q_4$, there are $24$ triples $(C, A, B)$ where $C \cong Q_2$ and $C \cup A, C \cup B$ are the two intersecting $Q_3$-facets containing $C$ (with $m_C, m_A, m_B$ read in matching $Q_2$ vertex order transported along $e_{c_A}$ and $e_{c_B}$). Mapping $m_C \mapsto \tau_t$ via $\phi \in \Aut(Q_2)$ and averaging $Q_t^{(2)} = D^{-1}(R_t^{(2)})^\top R_t^{(2)}$ over $\Stab(\tau_t)$ gives the strictly $\Aut(Q_4)$-invariant table $\overline{Q}_t^{(2)}[w_A, w_B]$ with denominator $24\,|\Stab(\tau_t)| \mid 192 \mid 768 = L_4$. Hence the complete $Q_4$-level functional
+\begin{equation}\label{eq:psi}
+\Psi(H) \;:=\; \frac{1}{8}\sum_{F \text{ facet of } H} B_3(F) + \frac{1}{384}\sum_{\Omega_{0,2}} Q_{02}[f_A, f_B] + \frac{1}{24}\sum_{(C,A,B)} \mathbf{1}_{\{w_A,w_B \in W_{t(C)}\}}\,\overline{Q}_{t(C)}^{(2)}[w_A, w_B]
+\end{equation}
+is strictly $\Aut(Q_4)$-invariant with exact common denominator $L_4 D = 76{,}800{,}000{,}000$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!75, rounded corners=3pt, minimum height=0.85cm, align=center, font=\footnotesize, fill=blue!5, inner sep=5pt},
+  casebox/.style={draw=black!75, rounded corners=3pt, minimum height=1.05cm, align=center, font=\footnotesize, fill=green!6, inner sep=5pt},
+  resbox/.style={draw=blue!70!black, thick, rounded corners=3pt, minimum height=1.0cm, align=center, font=\footnotesize\bfseries, fill=blue!10, inner sep=6pt},
+  arr/.style={-{Stealth[length=5pt]}, thick, black!75}
+]
+  \node[box, text width=5.6cm] (top) {Any $H$-free $Q_4$-subcube $G_4 \in \{0,1\}^{32}$\\8 $Q_3$-facets in 4 opposite pairs + $(0,2)$ block};
+  \node[casebox, below left=0.9cm and -0.9cm of top, text width=5.4cm] (c1) {\textbf{Case 1:} $\exists$ opposite pair in $S_{\mathrm{enum}}$\\$\Stab(c_0)$-orbit cover: $1.58\text{--}1.79\times 10^6$ reps\\Exact integer $\Psi(G_4) \le \lambda_0$};
+  \node[casebox, below right=0.9cm and -0.9cm of top, text width=5.4cm] (c2) {\textbf{Case 2:} No opposite pair in $S_{\mathrm{enum}}$\\Pigeonhole: $m_f+m_e \le 4,\; k \ge 4$\\$W_{02}$ + $Q_2\!\to\!Q_3$ envelopes $\Rightarrow$ 15 linear tails};
+  \node[resbox, below=3.35cm of top, text width=11.0cm] (bot) {Certified Full-$Q_4$ Bounds ($\forall n \ge 4$, exact rationals):\\[2pt]
+  $\delta(Q_n,C_6,C_4) < \frac{607}{10000} < \frac{1}{16}$,\quad $\delta(Q_n,C_4,Q_3) < \frac{4612}{10000} < \frac{1}{2}$,\quad $\frac{25}{128} \le \delta(Q_n,C_6,Q_3) < \frac{3413}{10000}$};
+
+  \draw[arr] (top.south) -- ++(0,-0.32) -| (c1.north);
+  \draw[arr] (top.south) -- ++(0,-0.32) -| (c2.north);
+  \draw[arr] (c1.south) |- ($(bot.north)+(0,0.34)$) -- (bot.north);
+  \draw[arr] (c2.south) |- ($(bot.north)+(0,0.34)$) -- (bot.north);
+\end{tikzpicture}
+\caption{Full-$Q_4$ Two-Tier Opposite-Face Pigeonhole + $(0,2)$-Envelope certification pipeline for all three generalized hypercube Tur\'an densities.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Proof of Theorem~\ref{thm:main}}
+
+Define the class-level envelope bounds for each certificate from $B_3^{\mathrm{env}}$ and $u : S_{\mathrm{flag}} \to \QQ_{\ge 0}$:
+\begin{align*}
+M_{\mathrm{out}} &\;:=\; \max_{c \in \mathrm{Out}} B_3^{\mathrm{env}}(c), \qquad
+M_{\mathrm{mid}} \;:=\; \max_{c \in S_{\mathrm{mid}}} B_3^{\mathrm{env}}(c), \\
+M_{\mathrm{flag}}(m_f) &\;:=\; \max_{c \in S_{\mathrm{flag}}} \Bigl(B_3^{\mathrm{env}}(c) + \frac{m_f - 1}{6}\, u(c)\Bigr) \qquad (m_f \in \{1,2,3,4\}), \\
+\mathrm{Tail}(m_f, m_e) &\;:=\; \frac{(8 - m_f - m_e)\, M_{\mathrm{out}} + m_f\, M_{\mathrm{flag}}(m_f) + m_e\, M_{\mathrm{mid}}}{8} \qquad (m_f + m_e \le 4),
+\end{align*}
+with $0 \cdot M_{\mathrm{flag}}(0) = 0$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $n \ge 4$ and let $G \subseteq Q_n$ be an $H$-free subgraph ($H \in \{C_4, Q_3\}$). Averaging $\Psi(G_4)$ over a uniformly random $Q_4$-subcube $G_4 \subseteq Q_n$ proceeds in two parts:
+
+\medskip\noindent
+\textbf{Part (A): Finite-$n$ Flag-Algebra Positivity.}
+The target-density term averages to $N(G, T) / N(Q_n, T)$. Every Gram matrix $Q = D^{-1} R^\top R \succeq 0$ satisfies $Q[i, j] \le \max_r Q[r, r]$ (\texttt{\seqsplit{gram\_entry\_le\_diag\_max}}). For the $(0, 1)$, $(1, 2)$, and $(2, 3)$ one-step families ($s \in \{0, 1, 2\}$), expanding $(\sum_a f_a)^\top Q (\sum_b f_b) \ge 0$ over the $n - s$ external directions (\texttt{\seqsplit{offdiag\_one\_step\_lower}}) and using mutual exclusivity of types at each fixed root yields expectation $\ge -\frac{K_{01}}{n-1} - \frac{K_{12}}{n-2} - \frac{K_{23}}{n-3}$ (in all three certificates $K_{01} = 0$). For the $(0, 2)$ block at a fixed vertex $v_0 \in \{0,1\}^n$, expanding $(\sum_{(i,j)\in[n]_2} f_{(i,j)})^\top Q_{02} (\sum_{(k,\ell)\in[n]_2} f_{(k,\ell)}) \ge 0$ separates $n(n-1)(n-2)(n-3)$ disjoint ordered pairs from $n(n-1)(4n-6)$ overlapping ordered pairs, each $\le K_{02} := \max_r (Q_{02})_{rr}$, yielding expectation $\ge -\frac{4n-6}{(n-2)(n-3)} K_{02}$. Hence
+\[
+\EE_{G_4}[\Psi(G_4)] \;\ge\; \frac{N(G, T)}{N(Q_n, T)} - \frac{K_{12}}{n-2} - \frac{4n-6}{(n-2)(n-3)} K_{02} - \frac{K_{23}}{n-3}.
+\]
+
+\medskip\noindent
+\textbf{Part (B): Pointwise Bound $\Psi(G_4) \le \lambda_0$.}
+Every $H$-free $Q_4$-coloring $G_4$ falls into one of two exhaustive cases:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \emph{Case 1 (opposite pair in $S_{\mathrm{enum}}$):} Swapping the coordinate of that opposite pair to coordinate $3$, flipping bit $3$ if needed so $\mathrm{cid}(F_3^0) \le \mathrm{cid}(F_3^1)$, mapping $F_3^0$ to its canonical representative $c_0$ via $\Aut(Q_3)$ applied simultaneously to $F_3^0$, $F_3^1$, and the $8$ bridge edges, and reducing $(F_3^1, \text{bridge})$ modulo $\Stab_{\Aut(Q_3)}(c_0)$ yields a complete $\Stab(c_0)$-orbit cover of all Case-1 colorings (excluding bridge masks that create a forbidden $C_4$ or $Q_3$ in any crossing $Q_3$-facet). By $\Aut(Q_4)$-invariance of $\Psi$, exact integer evaluation over all $1{,}792{,}845$ / $1{,}721{,}925$ / $1{,}575{,}193$ representatives confirms $\max_{\text{Case 1}} \Psi(G_4) = \lambda_0$ in all three certificates.
+\item \emph{Case 2 (no opposite pair in $S_{\mathrm{enum}}$):} By opposite-face pigeonhole on the $8$ $Q_3$-facets of $Q_4$ (\texttt{\seqsplit{pigeonhole\_q4\_opposite\_facets}}), $m_f + m_e \le 4$ and $k = 8 - m_f - m_e \ge 4$. All $\binom{m_f}{2}$ unordered pairs of distinct $S_{\mathrm{flag}}$ facets intersect in a unique $Q_2$-subcube; combining the $(0,2)$ per-facet envelope~\eqref{eq:w02-env} with the exact pairwise $Q_2 \to Q_3$ envelopes $2 Q_t^{(2)}[a, b] \le u(F_a) + u(F_b)$ and summing $\frac{1}{24}\cdot\frac{u(F_i)+u(F_j)}{2} = \frac{u(F_i)+u(F_j)}{48}$ over all pairs (\texttt{\seqsplit{pairwise\_envelope\_reduction\_q4}}) gives $\Psi(G_4) \le \mathrm{Tail}(m_f, m_e)$. Exact verification (both in Python and in Lean~4 across all $15 \times 3 = 45$ tails) confirms $\mathrm{Tail}(m_f, m_e) \le \lambda_0$ (strictly below $\lambda_0$ in all three certificates, with maximum at $(4, 0, 4)$).
+\end{itemize}
+Combining Parts~(A) and~(B) proves~\eqref{eq:general-finite}. Corollary~\ref{cor:finite-n} follows by monotonicity of the right-hand side of~\eqref{eq:general-finite} for $n \ge 4$ (\texttt{finiteUB\_antitone}) and exact rational checks in Lean~4.
+\end{proof}
+
+\section{Certificate Parameters and Dual Verification}\label{sec:verify}
+
+All certificates, scripts, and Lean~4 proofs are publicly available under the MIT license at \url{https://github.com/lluiseriksson/hypercube-generalized-turan-q4}. Table~\ref{tab:certs} summarizes the exact integer parameters of all three certificates ($D = 10^8$, $L_3 = 96$, $L_4 = 768$).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Exact certificate parameters ($D = 10^8$, $L_3 = 96$, $L_4 = 768$, $L_4 D = 7.68 \times 10^{10}$).}
+\label{tab:certs}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Parameter & $(C_6, C_4)$ & $(C_4, Q_3)$ & $(C_6, Q_3)$ \\
+\midrule
+$Q_3$ classes ($|S_{\mathrm{flag}}|$, $|S_{\mathrm{enum}}|$) & $99$ ($30, 40$) & $143$ ($34, 40$) & $143$ ($34, 40$) \\
+$Q_2 \to Q_3$ blocks / envelopes & $5$ / $120 + 5{,}833$ & $6$ / $136 + 7{,}376$ & $6$ / $136 + 5{,}791$ \\
+Case-1 $Q_4$ reps (valid pairs) & $1{,}792{,}845$ ($3{,}158{,}544$) & $1{,}721{,}925$ ($4{,}132{,}682$) & $1{,}575{,}193$ ($4{,}018{,}252$) \\
+$M_{\mathrm{out}}$ (over $96 \cdot 10^8$) & $158{,}320{,}544$ & $2{,}468{,}175{,}784$ & $1{,}455{,}029{,}132$ \\
+$\max$ Case-2 tail at $(4,0,4)$ & $0.0606905054\ldots$ & $0.4610973279\ldots$ & $0.3412265823\ldots$ \\
+$\max$ Case-1 $= \lambda_0$ & $97{,}111{,}099 / 1.6\!\cdot\!10^9$ & $737{,}762{,}249 / 1.6\!\cdot\!10^9$ & $8{,}530{,}839 / 2.5\!\cdot\!10^7$ \\
+JSON size (bytes) & $34{,}471$ & $42{,}630$ & $35{,}882$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Certificate SHA-256 Digests:}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \texttt{cert\_c6\_in\_c4free.json}: \texttt{\seqsplit{9c36434b002d18eecbfbb3c7fab0a244779dcbb15795aeda8933df8969d4b62b}}
+\item \texttt{cert\_c4\_in\_q3free.json}: \texttt{\seqsplit{691dac230fc8e13572095d925bbe132022b8522548514a4ce7d9009fdf86ccf4}}
+\item \texttt{cert\_c6\_in\_q3free.json}: \texttt{\seqsplit{29796ab1b48650619b20c93b1de68414c4d77ee7f4741d2734e84d4da75e313d}}
+\end{itemize}
+
+\subsection{Dual AST-Audited Zero-Float Python Verification}
+Both scripts perform a built-in Python AST audit forbidding any float literal, \texttt{float()}/\texttt{round()} call, true division \texttt{/}, or non-stdlib import:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Primary verifier (\texttt{verify/verify\_zero\_float.py}):} Reconstructs all $Q_3$ classes, Gram matrices $Q_b^{\mathrm{int}} = R_b^\top R_b$, diagonal maxima $(K_{01}, K_{12}, K_{02}, K_{23})$, $(0,2)$ and $Q_2 \to Q_3$ integer envelopes, all $15$ Case-2 tails, and evaluates all $5{,}089{,}963$ combined Case-1 $Q_4$ representatives across the three certificates in exact integer arithmetic.
+\item \textbf{Independent cross-checker (\texttt{verify/verify\_cross\_and\_invariance.py}):} Independently verifies Burnside orbit counts ($143$ and $99$), lower-bound constructions on $Q_5$ and $Q_6$, $50/50$ random $\Aut(Q_3)$ invariance checks on $B_3$ and $W_{02}$, $50/50$ random $\Aut(Q_4)$ invariance checks on $\Psi$, $150/150$ random dense Case-2 $Q_4$ colorings per certificate, and non-circular brute-force orbit completeness confirming zero omitted valid Case-1 pairs across all three certificates.
+\end{enumerate}
+
+\subsection{Lean~4.31.0 Formalization and Explicit Trust Boundary}
+The Lean~4.31.0 library \texttt{HypercubeGenTuran} (\texttt{CheckAxioms.lean}: $23$ theorems, zero \texttt{sorry}, zero \texttt{native\_decide}, strictly standard axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) formalizes:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \texttt{HypercubeGenTuran/Basic.lean}: \texttt{\seqsplit{gram\_psd}}, \texttt{\seqsplit{gram\_entry\_le\_diag\_max}}, \texttt{\seqsplit{avg\_le\_of\_pointwise}}, \texttt{\seqsplit{offdiag\_one\_step\_lower}}, \texttt{\seqsplit{pigeonhole\_q4\_opposite\_facets}}, \texttt{\seqsplit{pairwise\_envelope\_reduction\_q4}}, and the complete finite-sector proof of Proposition~\ref{prop:aks-lb} (\texttt{\seqsplit{aks\_all\_16\_sectors\_q3\_free}}, \texttt{\seqsplit{q3C6Masks\_all\_valid\_and\_distinct}}, \texttt{\seqsplit{aks\_preserves\_50\_of\_256\_c6s}}, \texttt{\seqsplit{aks\_c6\_lower\_bound\_beats\_abot\_one\_24}}).
+\item \texttt{HypercubeGenTuran/Certificates.lean}: \texttt{\seqsplit{finiteUB\_antitone}}, all $45$ Case-2 tail inequalities across the three certificates, all headline rational bounds, and all $7$ finite-$n$ threshold theorems of Corollary~\ref{cor:finite-n}.
+\end{itemize}
+\noindent\emph{Explicit trust boundary:} Lean~4 formally verifies Proposition~\ref{prop:aks-lb}'s sector count, the abstract algebraic/pigeonhole lemmas, and the exact rational arithmetic on the certificate summary constants. The $(0,2)$ overlapping-pair count, Case-1 orbit reduction, and invariance proofs are verified on paper, while the exhaustive integer scans over the $5.09 \times 10^6$ combined Case-1 representatives, $19{,}392$ total integer envelopes, class maxima, and diagonal constants are certified outside the Lean kernel by the two AST-audited zero-float pure-stdlib Python scripts.
+
+\section{Open Problems}
+
+\begin{problem}[Exact Value of $\delta(Q_n, C_6, C_4)$]
+Our bound narrows $\delta(Q_n, C_6, C_4)$ to $[1/32, 0.060695]$. Does $\delta(Q_n, C_6, C_4) = 1/32$, or is there a $C_4$-free subgraph of $Q_n$ preserving strictly more than $1/32$ of all $C_6$'s (for instance via a non-periodic or higher-dimensional construction)?
+\end{problem}
+
+\begin{problem}[Closing the Gap for $\delta(Q_n, C_4, Q_3)$]
+We proved $\delta(Q_n, C_4, Q_3) \in [1/3, 0.461102]$, breaking $1/2$. Can a construction surpass the mod-$3$ edge-layer density $1/3$ (for example by combining Alon--Krech--Szab\'o parity with layer periodicity), or is $\delta(Q_n, C_4, Q_3) = 1/3$?
+\end{problem}
+
+\begin{problem}[Exact Value of $\delta(Q_n, C_6, Q_3)$]
+Proposition~\ref{prop:aks-lb} and Theorem~\ref{thm:main}(c) tighten $\delta(Q_n, C_6, Q_3)$ to $[25/128, 0.341234] = [0.1953125, 0.341234]$. Can the upper bound be pushed below $1/3$ via larger tiers $(|S_{\mathrm{flag}}|, |S_{\mathrm{enum}}|)$ or $Q_5$-level blocks, and does any $Q_3$-free coloring beat $25/128$?
+\end{problem}
+
+\begin{thebibliography}{12}
+
+\bibitem{AlonKrechSzabo2007}
+N.~Alon, A.~Krech, and T.~Szab\'o,
+\emph{Tur\'an's theorem in the hypercube},
+SIAM J.\ Discrete Math.\ \textbf{21} (2007), no.~1, 66--72.
+
+\bibitem{AlonShikhelman2016}
+N.~Alon and C.~Shikhelman,
+\emph{Many $T$ copies in $H$-free graphs},
+J.\ Combin.\ Theory Ser.\ B \textbf{121} (2016), 146--172.
+
+\bibitem{ABOT2023}
+M.~Axenovich, L.~Benz, D.~Offner, and C.~Tompkins,
+\emph{Generalized Tur\'an densities in the hypercube},
+Discrete Math.\ \textbf{346} (2023), no.~2, 113238, arXiv:2201.04598.
+
+\bibitem{Baber2012}
+R.~Baber,
+\emph{Tur\'an densities of hypercubes},
+arXiv:1201.3587 (2012).
+
+\bibitem{BaloghHuLidickyLiu2014}
+J.~Balogh, P.~Hu, B.~Lidick\'y, and H.~Liu,
+\emph{Upper bounds on the size of $4$- and $6$-cycle-free subgraphs of the hypercube},
+European J.\ Combin.\ \textbf{35} (2014), 75--85.
+
+\bibitem{Chung1992}
+F.~R.~K.~Chung,
+\emph{Subgraphs of a hypercube containing no small even cycles},
+J.\ Graph Theory \textbf{16} (1992), no.~3, 273--286.
+
+\bibitem{Conlon2010}
+D.~Conlon,
+\emph{An extremal theorem in the hypercube},
+Electron.\ J.\ Combin.\ \textbf{17} (2010), \#R111.
+
+\bibitem{Eriksson2026Q3Edge}
+L.~Eriksson,
+\emph{Certified $Q_4$-Level Flag-Algebra Bound for the Alon--Krech--Szab\'o Conjecture: $c(Q_3) > 1699/10000 > 1/6$ ($\pi_e(Q_3) < 5/6$) via Two-Tier Pigeonhole Reduction},
+AIRR.SCIENCE Preprint \texttt{ARR-2026-2YJS5QEPRK8QBVG8} (2026).
+
+\bibitem{Offner2009}
+D.~Offner,
+\emph{Some Tur\'an type results on the hypercube},
+Discrete Math.\ \textbf{309} (2009), no.~9, 2905--2912.
+
+\bibitem{Razborov2007}
+A.~A.~Razborov,
+\emph{Flag algebras},
+J.\ Symbolic Logic \textbf{72} (2007), no.~4, 1239--1282.
+
+\end{thebibliography}
+
+\end{document}
